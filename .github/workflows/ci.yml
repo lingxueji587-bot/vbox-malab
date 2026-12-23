@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: CLI smoke
+        run: |
+          python -m vbox_malab --version
+          head -c 64 /dev/zero > /tmp/sample.exe
+          python -m vbox_malab plan --config examples/lab.json --sample /tmp/sample.exe --json > /tmp/plan.json
+          test -s /tmp/plan.json
+          VBOX_LAB_PASSWORD=dummy python -m vbox_malab run --dry-run --config examples/lab.json \
+            --sample /tmp/sample.exe --out /tmp/out --json > /tmp/report.json
+          test -s /tmp/report.json
